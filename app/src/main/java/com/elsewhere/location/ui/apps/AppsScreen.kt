@@ -113,7 +113,8 @@ fun AppsScreen(
     val shizuku by viewModel.shizukuStatus.collectAsStateWithLifecycle()
     var showClearDialog by remember { mutableStateOf(false) }
     var backupFirst by remember { mutableStateOf(true) }
-    var restoreTarget by remember { mutableStateOf<CacheBackupRecord?>(null) }\n    var deleteTarget by remember { mutableStateOf<CacheBackupRecord?>(null) }
+    var restoreTarget by remember { mutableStateOf<CacheBackupRecord?>(null) }
+    var deleteTarget by remember { mutableStateOf<CacheBackupRecord?>(null) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val visibleApps = appsState.visibleApps(settings.backups)
     val latestBackup = appsState.selectedPackage?.let { viewModel.latestBackup(it, settings.backups) }
@@ -307,7 +308,8 @@ fun AppsScreen(
                 onDismiss = { viewModel.selectApp(null) },
                 onReadCache = viewModel::readSelectedCacheSize,
                 onClear = { showClearDialog = true },
-                onRestore = { restoreTarget = latestBackup },\n                onDelete = { deleteTarget = latestBackup },
+                onRestore = { restoreTarget = latestBackup },
+                onDelete = { deleteTarget = latestBackup },
                 onDismissMessage = viewModel::dismissOperationMessage,
                 onOpenSettings = {
                     viewModel.selectApp(null)
@@ -588,6 +590,7 @@ private fun AppDetailSheet(
     onReadCache: () -> Unit,
     onClear: () -> Unit,
     onRestore: () -> Unit,
+    onDelete: () -> Unit,
     onDismissMessage: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
