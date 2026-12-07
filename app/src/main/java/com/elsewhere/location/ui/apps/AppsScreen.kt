@@ -113,7 +113,7 @@ fun AppsScreen(
     val shizuku by viewModel.shizukuStatus.collectAsStateWithLifecycle()
     var showClearDialog by remember { mutableStateOf(false) }
     var backupFirst by remember { mutableStateOf(true) }
-    var restoreTarget by remember { mutableStateOf<CacheBackupRecord?>(null) }
+    var restoreTarget by remember { mutableStateOf<CacheBackupRecord?>(null) }\n    var deleteTarget by remember { mutableStateOf<CacheBackupRecord?>(null) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val visibleApps = appsState.visibleApps(settings.backups)
     val latestBackup = appsState.selectedPackage?.let { viewModel.latestBackup(it, settings.backups) }
@@ -307,7 +307,7 @@ fun AppsScreen(
                 onDismiss = { viewModel.selectApp(null) },
                 onReadCache = viewModel::readSelectedCacheSize,
                 onClear = { showClearDialog = true },
-                onRestore = { restoreTarget = latestBackup },
+                onRestore = { restoreTarget = latestBackup },\n                onDelete = { deleteTarget = latestBackup },
                 onDismissMessage = viewModel::dismissOperationMessage,
                 onOpenSettings = {
                     viewModel.selectApp(null)
@@ -368,6 +368,33 @@ fun AppsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showClearDialog = false }) {
+                    Text("取消", color = Muted)
+                }
+            },
+        )
+    }
+
+    if (deleteTarget != null) {
+        val record = deleteTarget!!
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            containerColor = PaperHigh,
+            titleContentColor = Ink,
+            textContentColor = InkSoft,
+            title = { Text("删除外部缓存快照？", style = MaterialTheme.typography.titleLarge) },
+            text = {
+                Text("确定删除「${record.appLabel}」的这份快照吗？只会删除他乡应用内对应的 .tgz 文件和记录，不会清理目标应用或微信本身的缓存。")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleteTarget = null
+                    viewModel.deleteCacheBackup(record)
+                }) {
+                    Text("删除快照", color = Danger)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteTarget = null }) {
                     Text("取消", color = Muted)
                 }
             },
@@ -668,8 +695,14 @@ private fun AppDetailSheet(
                 }
                 Spacer(Modifier.width(8.dp))
                 SecondaryAction(
-                    if (state.restoring) "写回中…" else "写回",
+                    if (state.restoring) "处理中…" else "写回",
                     onRestore,
+                    enabled = !state.restoring && !state.clearing,
+                )
+                Spacer(Modifier.width(6.dp))
+                SecondaryAction(
+                    "删除",
+                    onDelete,
                     enabled = !state.restoring && !state.clearing,
                 )
             }
