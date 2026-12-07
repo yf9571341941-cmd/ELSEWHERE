@@ -1506,6 +1506,25 @@ class ElsewhereViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
 
+    fun deleteCacheBackup(record: CacheBackupRecord) {
+        if (_appsUi.value.restoring || _appsUi.value.clearing) return
+        _appsUi.update { it.copy(restoring = true, error = null) }
+        viewModelScope.launch {
+            val result = runCatching { cacheRepository.deleteBackup(record) }
+                .getOrElse { Result.failure(it) }
+            _appsUi.update { it.copy(restoring = false) }
+            result.onSuccess {
+                _appsUi.update {
+                    it.copy(operationMessage = "已删除「${record.appLabel}」的外部缓存快照。")
+                }
+            }.onFailure { error ->
+                _appsUi.update {
+                    it.copy(operationMessage = "删除失败：${error.message ?: "未知错误"}")
+                }
+            }
+        }
+    }
+
     fun dismissOperationMessage() {
         _appsUi.update { it.copy(operationMessage = null) }
     }
