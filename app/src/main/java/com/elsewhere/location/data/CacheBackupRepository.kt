@@ -110,8 +110,7 @@ class CacheBackupRepository(
 
     suspend fun deleteBackup(record: CacheBackupRecord): Result<Unit> = withContext(Dispatchers.IO) {
         val file = backupFile(record)
-            ?: return@withContext Result.failure(IllegalStateException("快照文件不存在。"))
-        if (!file.delete()) {
+        if (file != null && !file.delete()) {
             return@withContext Result.failure(IllegalStateException("删除快照文件失败。"))
         }
         settingsRepository.update { current ->
