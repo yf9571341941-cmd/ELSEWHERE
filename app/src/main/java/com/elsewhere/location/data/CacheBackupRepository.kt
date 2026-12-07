@@ -108,6 +108,17 @@ class CacheBackupRepository(
         }
     }
 
+    suspend fun deleteBackup(record: CacheBackupRecord): Result<Unit> = withContext(Dispatchers.IO) {
+        val file = backupFile(record)
+        if (file != null && !file.delete()) {
+            return@withContext Result.failure(IllegalStateException("删除快照文件失败。"))
+        }
+        settingsRepository.update { current ->
+            current.copy(backups = current.backups.filterNot { it.id == record.id })
+        }
+        Result.success(Unit)
+    }
+
     fun backupForPackage(packageName: String, backups: List<CacheBackupRecord>): CacheBackupRecord? =
         backups.filter { it.packageName == packageName }
             .maxByOrNull { it.createdAtEpochMs }
